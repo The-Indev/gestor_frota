@@ -1,0 +1,16 @@
+services:
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        # Variáveis VITE_* precisam estar no BUILD (são embutidas no bundle).
+        # Defina-as no .env ao lado do docker-compose.yml na VPS.
+        VITE_SUPABASE_URL: ${VITE_SUPABASE_URL}
+        VITE_SUPABASE_ANON_KEY: ${VITE_SUPABASE_ANON_KEY}
+    image: gestor-frota:latest
+    container_name: gestor-frota
+    restart: unless-stopped
+    ports:
+      # Mapeie a porta de fora que quiser (ex.: atrás de um reverse proxy / Traefik).
+      - "8080:80"

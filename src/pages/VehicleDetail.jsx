@@ -1,0 +1,283 @@
+import { useMemo, useState } from 'react'
+import { useParams, useNavigate, Link } from 'react-router-dom'
+import {
+  ArrowLeft, Trash2, Wallet, Receipt, TrendingUp, TrendingDown, Minus,
+} from 'lucide-react'
+import { useFleetStore } from '../store/useFleetStore'
+import { useToast } from '../store/useToast'
+import { formatBRLFromCents } from '../lib/money'
+import { formatDateBR } from '../lib/date'
+import { summarizeVehicle } from '../lib/calculations'
+import Badge from '../components/ui/Badge'
+import Button from '../components/ui/Button'
+import EmptyState from '../components/ui/EmptyState'
+import ProfitVsCostBar from '../components/ProfitVsCostBar'
+import FAB from '../components/ui/FAB'
+import QuickEntrySheet from '../components/forms/QuickEntrySheet'
+
+const TABS = [
+  { id: 'gastos', label: 'Histórico de gastos', icon: Wallet },
+  { id: 'alugueis', label: 'Histórico de aluguéis', icon: Receipt },
+]
+
+const PAYMENT_TONE = {
+  pago: 'green',
+  pendente: 'amber',
+  atrasado: 'red',
+}
+
+export default function VehicleDetail() {
+  const { id } = useParams()
+  const navigate = useNavigate()
+  const toast = useToast()
+  const veiculo = useFleetStore((s) => s.veiculos.find((v) => v.id === id))
+  const custos = useFleetStore((s) =>
+    s.custos.filter((c) => c.veiculo_id === id)
+  )
+  const receitas = useFleetStore((s) =>
+    s.receitas.filter((r) => r.veiculo_id === id)
+  )
+  const removeCusto = useFleetStore((s) => s.removeCusto)
+  const removeReceita = useFleetStore((s) => s.removeReceita)
+  const removeVeiculo = useFleetStore((s) => s.removeVeiculo)
+
+  const [tab, setTab] = useState('gastos')
+  const [sheetOpen, setSheetOpen] = useState(false)
+  const [defaultTab, setDefaultTab] = useState('custo')
+
+  const summary = useMemo(
+    () => summarizeVehicle(id, custos, receitas),
+    [id, custos, receitas]
+  )
+
+  if (!veiculo) {
+    return (
+      <div className="space-y-3">
+        <Link to="/" className="inline-flex items-center gap-1 text-sm font-medium text-brand-700">
+          <ArrowLeft size={16} /> Voltar
+        </Link>
+        <EmptyState
+          title="Veículo não encontrado"
+          description="Ele pode ter sido removido."
+          action={<Button onClick={() => navigate('/')}>Ir ao início</Button>}
+        />
+      </div>
+    )
+  }
+
+  const isProfit = summary.status === 'positivo'
+  const isLoss   = summary.status === 'negativo'
+  const TrendIcon = isProfit ? TrendingUp : isLoss ? TrendingDown : Minus
+
+  const handleDeleteCusto = async (c) => {
+    if (!confirm(`Excluir gasto "${c.descricao}"?`)) return
+    try {
+      await removeCusto(c.id)
+      toast.success('Gasto excluído')
+    } catch (err) {
+      toast.error(err.message ?? 'Erro ao excluir')
+    }
+  }
+
+  const handleDeleteReceita = async (r) => {
+    if (!confirm('Excluir esta receita?')) return
+    try {
+      await removeReceita(r.id)
+      toast.success('Receita excluída')
+    } catch (err) {
+      toast.error(err.message ?? 'Erro ao excluir')
+    }
+  }
+
+  const handleDeleteVeiculo = async () => {
+    if (!confirm(`Excluir veículo ${veiculo.placa}? Os lançamentos também serão removidos.`)) return
+    try {
+      await removeVeiculo(veiculo.id)
+      toast.success('Veículo excluído')
+      navigate('/')
+    } catch (err) {
+      toast.error(err.message ?? 'Erro ao excluir')
+    }
+  }
+
+  const openSheet = (tabId) => {
+    setDefaultTab(tabId)
+    setSheetOpen(true)
+  }
+
+  return (
+    <div className="space-y-5">
+      <div className="flex items-center justify-between">
+        <Link to="/" className="inline-flex items-center gap-1 text-sm font-medium text-brand-700">
+          <ArrowLeft size={16} /> Voltar
+        </Link>
+        <Button variant="danger" onClick={handleDeleteVeiculo}>
+          <Trash2 size={16} /> Excluir
+        </Button>
+      </div>
+
+      <section className="card">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <p className="text-xs uppercase tracking-wide text-slate-500">
+              {veiculo.modelo} · {veiculo.ano}
+            </p>
+            <h1 className="text-2xl font-bold text-slate-900">{veiculo.placa}</h1>
+          </div>
+          <Badge tone={isProfit ? 'green' : isLoss ? 'red' : 'slate'}>
+            <TrendIcon size={12} />
+            {isProfit ? 'Se pagando' : isLoss ? 'Não está se pagando' : 'Neutro'}
+          </Badge>
+        </div>
+
+        <div className="mt-4 grid grid-cols-3 gap-3 text-center">
+          <div>
+            <p className="text-[11px] uppercase tracking-wide text-slate-500">Receita</p>
+            <p className="text-sm font-semibold text-emerald-700">
+              {formatBRLFromCents(summary.receitaPagaCents)}
+            </p>
+          </div>
+          <div>
+            <p className="text-[11px] uppercase tracking-wide text-slate-500">Custo</p>
+            <p className="text-sm font-semibold text-red-700">
+              {formatBRLFromCents(summary.custoTotalCents)}
+            </p>
+          </div>
+          <div>
+            <p className="text-[11px] uppercase tracking-wide text-slate-500">Lucro</p>
+            <p
+              className={[
+                'text-sm font-semibold',
+                isProfit ? 'text-emerald-700' : isLoss ? 'text-red-700' : 'text-slate-700',
+              ].join(' ')}
+            >
+              {formatBRLFromCents(summary.lucroCents)}
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <ProfitVsCostBar
+        receitaCents={summary.receitaPagaCents}
+        custoCents={summary.custoTotalCents}
+      />
+
+      <section>
+        <div className="grid grid-cols-2 gap-2 rounded-2xl bg-slate-100 p-1">
+          {TABS.map((t) => {
+            const Icon = t.icon
+            const active = tab === t.id
+            return (
+              <button
+                key={t.id}
+                onClick={() => setTab(t.id)}
+                className={[
+                  'flex items-center justify-center gap-2 rounded-xl px-3 py-2 text-sm font-medium transition',
+                  active ? 'bg-white text-brand-700 shadow-sm' : 'text-slate-600',
+                ].join(' ')}
+              >
+                <Icon size={16} />
+                {t.label}
+              </button>
+            )
+          })}
+        </div>
+
+        <div className="mt-3 space-y-2">
+          {tab === 'gastos' && (
+            custos.length === 0 ? (
+              <EmptyState
+                icon={Wallet}
+                title="Sem gastos registrados"
+                description="Lance o primeiro gasto deste veículo."
+                action={<Button onClick={() => openSheet('custo')}>Lançar gasto</Button>}
+              />
+            ) : (
+              custos.map((c) => (
+                <div key={c.id} className="card flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <Badge tone={c.tipo === 'fixo' ? 'brand' : 'slate'}>
+                        {c.tipo === 'fixo' ? 'Fixo' : 'Variável'}
+                      </Badge>
+                      <Badge tone="slate">{c.categoria}</Badge>
+                    </div>
+                    <p className="mt-1 truncate text-sm font-medium text-slate-900">
+                      {c.descricao}
+                    </p>
+                    <p className="text-xs text-slate-500">{formatDateBR(c.data_custo)}</p>
+                  </div>
+                  <div className="flex flex-col items-end gap-2">
+                    <span className="text-sm font-semibold text-red-700">
+                      − {formatBRLFromCents(Math.round(Number(c.valor) * 100))}
+                    </span>
+                    <button
+                      onClick={() => handleDeleteCusto(c)}
+                      className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                      aria-label="Excluir"
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+                </div>
+              ))
+            )
+          )}
+
+          {tab === 'alugueis' && (
+            receitas.length === 0 ? (
+              <EmptyState
+                icon={Receipt}
+                title="Sem aluguéis registrados"
+                description="Lance o primeiro aluguel deste veículo."
+                action={<Button onClick={() => openSheet('receita')}>Lançar receita</Button>}
+              />
+            ) : (
+              receitas.map((r) => (
+                <div key={r.id} className="card flex items-center justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="flex items-center gap-2">
+                      <Badge tone={PAYMENT_TONE[r.status_pagamento]}>
+                        {r.status_pagamento}
+                      </Badge>
+                    </div>
+                    <p className="mt-1 truncate text-sm font-medium text-slate-900">
+                      {formatDateBR(r.data_inicio)}
+                      {r.data_fim ? ` → ${formatDateBR(r.data_fim)}` : ''}
+                    </p>
+                  </div>
+                  <div className="flex flex-col items-end gap-2">
+                    <span
+                      className={[
+                        'text-sm font-semibold',
+                        r.status_pagamento === 'pago' ? 'text-emerald-700' : 'text-slate-700',
+                      ].join(' ')}
+                    >
+                      + {formatBRLFromCents(Math.round(Number(r.valor_aluguel) * 100))}
+                    </span>
+                    <button
+                      onClick={() => handleDeleteReceita(r)}
+                      className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                      aria-label="Excluir"
+                    >
+                      <Trash2 size={16} />
+                    </button>
+                  </div>
+                </div>
+              ))
+            )
+          )}
+        </div>
+      </section>
+
+      <FAB onClick={() => openSheet('custo')} label="Novo lançamento neste veículo" />
+
+      <QuickEntrySheet
+        open={sheetOpen}
+        onClose={() => setSheetOpen(false)}
+        veiculoId={veiculo.id}
+        defaultTab={defaultTab}
+      />
+    </div>
+  )
+}
