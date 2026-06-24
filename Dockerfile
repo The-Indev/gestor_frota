@@ -28,7 +28,9 @@ COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=build /app/dist /usr/share/nginx/html
 
 EXPOSE 80
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-  CMD wget -qO- http://localhost/ >/dev/null 2>&1 || exit 1
+
+# Sem HEALTHCHECK aqui: o Easypanel/Traefik faz o próprio check via HTTP.
+# Um HEALTHCHECK falho mantém o container "unhealthy" e o Easypanel
+# fica amarelo indefinidamente mesmo com o nginx servindo normalmente.
 
 CMD ["nginx", "-g", "daemon off;"]
