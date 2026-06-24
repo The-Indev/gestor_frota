@@ -30,16 +30,28 @@ export default function VehicleDetail() {
   const { id } = useParams()
   const navigate = useNavigate()
   const toast = useToast()
-  const veiculo = useFleetStore((s) => s.veiculos.find((v) => v.id === id))
-  const custos = useFleetStore((s) =>
-    s.custos.filter((c) => c.veiculo_id === id)
-  )
-  const receitas = useFleetStore((s) =>
-    s.receitas.filter((r) => r.veiculo_id === id)
-  )
+  // Pegar arrays "crus" do store e filtrar com useMemo.
+  // Filtrar DENTRO do selector retorna nova referência a cada chamada,
+  // o que dispara re-render infinito no Zustand → tela branca.
+  const allVeiculos = useFleetStore((s) => s.veiculos)
+  const allCustos = useFleetStore((s) => s.custos)
+  const allReceitas = useFleetStore((s) => s.receitas)
   const removeCusto = useFleetStore((s) => s.removeCusto)
   const removeReceita = useFleetStore((s) => s.removeReceita)
   const removeVeiculo = useFleetStore((s) => s.removeVeiculo)
+
+  const veiculo = useMemo(
+    () => allVeiculos.find((v) => v.id === id),
+    [allVeiculos, id]
+  )
+  const custos = useMemo(
+    () => allCustos.filter((c) => c.veiculo_id === id),
+    [allCustos, id]
+  )
+  const receitas = useMemo(
+    () => allReceitas.filter((r) => r.veiculo_id === id),
+    [allReceitas, id]
+  )
 
   const [tab, setTab] = useState('gastos')
   const [sheetOpen, setSheetOpen] = useState(false)
