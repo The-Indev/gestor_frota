@@ -41,8 +41,14 @@ create table if not exists gestor.veiculos (
   ano         int  not null check (ano between 1950 and extract(year from now())::int + 1),
   status      text not null default 'disponivel'
               check (status in ('disponivel', 'alugado', 'manutencao')),
+  contrato_url    text,
+  contrato_email  text,
   created_at  timestamptz not null default now()
 );
+
+-- Colunas de contrato (idempotente para bancos já existentes)
+alter table gestor.veiculos add column if not exists contrato_url   text;
+alter table gestor.veiculos add column if not exists contrato_email text;
 
 -- ---------------------------------------------------------------------
 -- Tabela: custos

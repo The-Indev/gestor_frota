@@ -1,7 +1,8 @@
 import { useMemo, useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import {
-  ArrowLeft, Trash2, Wallet, Receipt, TrendingUp, TrendingDown, Minus,
+  ArrowLeft, Trash2, Wallet, Receipt, TrendingUp, TrendingDown, Minus, FileUp,
+  FileText, ExternalLink,
 } from 'lucide-react'
 import { useFleetStore } from '../store/useFleetStore'
 import { useToast } from '../store/useToast'
@@ -14,6 +15,8 @@ import EmptyState from '../components/ui/EmptyState'
 import ProfitVsCostBar from '../components/ProfitVsCostBar'
 import FAB from '../components/ui/FAB'
 import QuickEntrySheet from '../components/forms/QuickEntrySheet'
+import BottomSheet from '../components/ui/BottomSheet'
+import ContractUploadForm from '../components/forms/ContractUploadForm'
 
 const TABS = [
   { id: 'gastos', label: 'Histórico de gastos', icon: Wallet },
@@ -39,6 +42,7 @@ export default function VehicleDetail() {
   const removeCusto = useFleetStore((s) => s.removeCusto)
   const removeReceita = useFleetStore((s) => s.removeReceita)
   const removeVeiculo = useFleetStore((s) => s.removeVeiculo)
+  const updateVeiculo = useFleetStore((s) => s.updateVeiculo)
 
   const veiculo = useMemo(
     () => allVeiculos.find((v) => v.id === id),
@@ -56,6 +60,7 @@ export default function VehicleDetail() {
   const [tab, setTab] = useState('gastos')
   const [sheetOpen, setSheetOpen] = useState(false)
   const [defaultTab, setDefaultTab] = useState('custo')
+  const [contractOpen, setContractOpen] = useState(false)
 
   const summary = useMemo(
     () => summarizeVehicle(id, custos, receitas),
@@ -109,6 +114,16 @@ export default function VehicleDetail() {
       navigate('/')
     } catch (err) {
       toast.error(err.message ?? 'Erro ao excluir')
+    }
+  }
+
+  const handleDeleteContrato = async () => {
+    if (!confirm('Excluir o contrato deste veículo?')) return
+    try {
+      await updateVeiculo(veiculo.id, { contrato_url: null, contrato_email: null })
+      toast.success('Contrato excluído')
+    } catch (err) {
+      toast.error(err.message ?? 'Erro ao excluir contrato')
     }
   }
 
@@ -173,6 +188,45 @@ export default function VehicleDetail() {
         receitaCents={summary.receitaPagaCents}
         custoCents={summary.custoTotalCents}
       />
+
+      {veiculo.contrato_url ? (
+        <div className="card flex items-center justify-between gap-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <FileText size={20} className="shrink-0 text-brand-600" />
+            <div className="min-w-0">
+              <p className="text-sm font-medium text-slate-900">Contrato de aluguel</p>
+              {veiculo.contrato_email && (
+                <p className="truncate text-xs text-slate-500">{veiculo.contrato_email}</p>
+              )}
+            </div>
+          </div>
+          <div className="flex shrink-0 items-center gap-2">
+            <a
+              href={veiculo.contrato_url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-xl bg-brand-600 px-3 py-2 text-sm font-semibold text-white transition hover:bg-brand-700"
+            >
+              <ExternalLink size={16} /> Ver
+            </a>
+            <button
+              onClick={handleDeleteContrato}
+              className="rounded-lg p-2 text-slate-400 hover:bg-red-50 hover:text-red-600"
+              aria-label="Excluir contrato"
+            >
+              <Trash2 size={16} />
+            </button>
+          </div>
+        </div>
+      ) : (
+        <Button
+          variant="secondary"
+          onClick={() => setContractOpen(true)}
+          className="w-full"
+        >
+          <FileUp size={16} /> Enviar contrato de aluguel
+        </Button>
+      )}
 
       <section>
         <div className="grid grid-cols-2 gap-2 rounded-2xl bg-slate-100 p-1">
@@ -290,6 +344,17 @@ export default function VehicleDetail() {
         veiculoId={veiculo.id}
         defaultTab={defaultTab}
       />
+
+      <BottomSheet
+        open={contractOpen}
+        onClose={() => setContractOpen(false)}
+        title="Contrato de aluguel"
+      >
+        <ContractUploadForm
+          veiculo={veiculo}
+          onSuccess={() => setContractOpen(false)}
+        />
+      </BottomSheet>
     </div>
   )
 }

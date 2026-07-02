@@ -43,6 +43,18 @@ export const useFleetStore = create((set, get) => ({
     return data
   },
 
+  updateVeiculo: async (id, patch) => {
+    const { data, error } = await supabase
+      .from('veiculos')
+      .update(patch)
+      .eq('id', id)
+      .select()
+      .single()
+    if (error) throw error
+    set({ veiculos: get().veiculos.map((v) => (v.id === id ? data : v)) })
+    return data
+  },
+
   removeVeiculo: async (id) => {
     const { error } = await supabase.from('veiculos').delete().eq('id', id)
     if (error) throw error
