@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 import { useParams, useNavigate, Link } from 'react-router-dom'
 import {
   ArrowLeft, Trash2, Wallet, Receipt, TrendingUp, TrendingDown, Minus, FileUp,
-  FileText, ExternalLink,
+  FileText, ExternalLink, Paperclip, X,
 } from 'lucide-react'
 import { useFleetStore } from '../store/useFleetStore'
 import { useToast } from '../store/useToast'
@@ -16,7 +16,7 @@ import ProfitVsCostBar from '../components/ProfitVsCostBar'
 import FAB from '../components/ui/FAB'
 import QuickEntrySheet from '../components/forms/QuickEntrySheet'
 import BottomSheet from '../components/ui/BottomSheet'
-import ContractUploadForm from '../components/forms/ContractUploadForm'
+import DocumentUploadForm from '../components/forms/DocumentUploadForm'
 
 const TABS = [
   { id: 'gastos', label: 'Histórico de gastos', icon: Wallet },
@@ -43,6 +43,8 @@ export default function VehicleDetail() {
   const removeReceita = useFleetStore((s) => s.removeReceita)
   const removeVeiculo = useFleetStore((s) => s.removeVeiculo)
   const updateVeiculo = useFleetStore((s) => s.updateVeiculo)
+  const updateCusto = useFleetStore((s) => s.updateCusto)
+  const updateReceita = useFleetStore((s) => s.updateReceita)
 
   const veiculo = useMemo(
     () => allVeiculos.find((v) => v.id === id),
@@ -61,6 +63,8 @@ export default function VehicleDetail() {
   const [sheetOpen, setSheetOpen] = useState(false)
   const [defaultTab, setDefaultTab] = useState('custo')
   const [contractOpen, setContractOpen] = useState(false)
+  // Anexo de comprovante em um lançamento: { kind: 'custo'|'receita', id }
+  const [docTarget, setDocTarget] = useState(null)
 
   const summary = useMemo(
     () => summarizeVehicle(id, custos, receitas),
@@ -127,10 +131,55 @@ export default function VehicleDetail() {
     }
   }
 
+  const handleDeleteComprovante = async (kind, item) => {
+    if (!confirm('Excluir o comprovante deste lançamento?')) return
+    const update = kind === 'custo' ? updateCusto : updateReceita
+    try {
+      await update(item.id, { comprovante_url: null, comprovante_email: null })
+      toast.success('Comprovante excluído')
+    } catch (err) {
+      toast.error(err.message ?? 'Erro ao excluir comprovante')
+    }
+  }
+
   const openSheet = (tabId) => {
     setDefaultTab(tabId)
     setSheetOpen(true)
   }
+
+  // Botão de anexo exibido em cada lançamento (gasto/aluguel).
+  const Attachment = ({ kind, item }) =>
+    item.comprovante_url ? (
+      <div className="flex items-center gap-1">
+        <a
+          href={item.comprovante_url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="rounded-lg p-1.5 text-brand-600 hover:bg-brand-50"
+          aria-label="Ver comprovante"
+          title="Ver comprovante"
+        >
+          <Paperclip size={16} />
+        </a>
+        <button
+          onClick={() => handleDeleteComprovante(kind, item)}
+          className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
+          aria-label="Excluir comprovante"
+          title="Excluir comprovante"
+        >
+          <X size={16} />
+        </button>
+      </div>
+    ) : (
+      <button
+        onClick={() => setDocTarget({ kind, id: item.id })}
+        className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-600"
+        aria-label="Anexar comprovante"
+        title="Anexar comprovante / ordem de serviço"
+      >
+        <Paperclip size={16} />
+      </button>
+    )
 
   return (
     <div className="space-y-5">
@@ -277,13 +326,16 @@ export default function VehicleDetail() {
                     <span className="text-sm font-semibold text-red-700">
                       − {formatBRLFromCents(Math.round(Number(c.valor) * 100))}
                     </span>
-                    <button
-                      onClick={() => handleDeleteCusto(c)}
-                      className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
-                      aria-label="Excluir"
-                    >
-                      <Trash2 size={16} />
-                    </button>
+                    <div className="flex items-center gap-1">
+                      <Attachment kind="custo" item={c} />
+                      <button
+                        onClick={() => handleDeleteCusto(c)}
+                        className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                        aria-label="Excluir"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
                   </div>
                 </div>
               ))
@@ -321,13 +373,16 @@ export default function VehicleDetail() {
                     >
                       + {formatBRLFromCents(Math.round(Number(r.valor_aluguel) * 100))}
                     </span>
-                    <button
-                      onClick={() => handleDeleteReceita(r)}
-                      className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
-                      aria-label="Excluir"
-                    >
-                      <Trash2 size={16} />
-                    </button>
+                    <div className="flex items-center gap-1">
+                      <Attachment kind="receita" item={r} />
+                      <button
+                        onClick={() => handleDeleteReceita(r)}
+                        className="rounded-lg p-1.5 text-slate-400 hover:bg-red-50 hover:text-red-600"
+                        aria-label="Excluir"
+                      >
+                        <Trash2 size={16} />
+                      </button>
+                    </div>
                   </div>
                 </div>
               ))
@@ -350,10 +405,67 @@ export default function VehicleDetail() {
         onClose={() => setContractOpen(false)}
         title="Contrato de aluguel"
       >
-        <ContractUploadForm
-          veiculo={veiculo}
+        <DocumentUploadForm
+          tipo="contrato"
+          tipoDocumento="Contrato"
+          submitLabel="Enviar contrato"
+          description={
+            <>
+              Envie o contrato de aluguel do veículo{' '}
+              <span className="font-medium text-slate-700">{veiculo.placa}</span>.
+            </>
+          }
+          meta={{
+            veiculo_id: veiculo.id,
+            placa: veiculo.placa,
+            modelo: veiculo.modelo,
+            ano: veiculo.ano,
+          }}
+          onUploaded={(url, email) =>
+            updateVeiculo(veiculo.id, { contrato_url: url, contrato_email: email })
+          }
           onSuccess={() => setContractOpen(false)}
         />
+      </BottomSheet>
+
+      <BottomSheet
+        open={!!docTarget}
+        onClose={() => setDocTarget(null)}
+        title="Comprovante / Ordem de serviço"
+      >
+        {docTarget && (() => {
+          const isCusto = docTarget.kind === 'custo'
+          const item = isCusto
+            ? custos.find((c) => c.id === docTarget.id)
+            : receitas.find((r) => r.id === docTarget.id)
+          return (
+            <DocumentUploadForm
+              tipo={isCusto ? 'comprovante_custo' : 'comprovante_receita'}
+              tipoDocumento={isCusto ? 'Despesa' : 'Receita'}
+              submitLabel="Enviar comprovante"
+              description={
+                isCusto
+                  ? 'Anexe a nota, ordem de serviço ou comprovante deste gasto.'
+                  : 'Anexe o comprovante deste aluguel.'
+              }
+              meta={{
+                veiculo_id: veiculo.id,
+                placa: veiculo.placa,
+                modelo: veiculo.modelo,
+                [isCusto ? 'custo_id' : 'receita_id']: docTarget.id,
+                // Nome que o usuário deu à despesa (só existe em custo).
+                ...(isCusto ? { descricao: item?.descricao ?? '' } : {}),
+              }}
+              onUploaded={(url, email) =>
+                (isCusto ? updateCusto : updateReceita)(docTarget.id, {
+                  comprovante_url: url,
+                  comprovante_email: email,
+                })
+              }
+              onSuccess={() => setDocTarget(null)}
+            />
+          )
+        })()}
       </BottomSheet>
     </div>
   )

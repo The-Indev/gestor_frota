@@ -8,6 +8,10 @@ export const useFleetStore = create((set, get) => ({
   loading: false,
   error: null,
 
+  // Limpa os dados em memória (ex.: ao trocar de usuário / logout).
+  reset: () =>
+    set({ veiculos: [], custos: [], receitas: [], loading: false, error: null }),
+
   // ---------- fetch ----------
   fetchAll: async () => {
     set({ loading: true, error: null })
@@ -77,6 +81,18 @@ export const useFleetStore = create((set, get) => ({
     return data
   },
 
+  updateCusto: async (id, patch) => {
+    const { data, error } = await supabase
+      .from('custos')
+      .update(patch)
+      .eq('id', id)
+      .select()
+      .single()
+    if (error) throw error
+    set({ custos: get().custos.map((c) => (c.id === id ? data : c)) })
+    return data
+  },
+
   removeCusto: async (id) => {
     const { error } = await supabase.from('custos').delete().eq('id', id)
     if (error) throw error
@@ -92,6 +108,18 @@ export const useFleetStore = create((set, get) => ({
       .single()
     if (error) throw error
     set({ receitas: [data, ...get().receitas] })
+    return data
+  },
+
+  updateReceita: async (id, patch) => {
+    const { data, error } = await supabase
+      .from('receitas')
+      .update(patch)
+      .eq('id', id)
+      .select()
+      .single()
+    if (error) throw error
+    set({ receitas: get().receitas.map((r) => (r.id === id ? data : r)) })
     return data
   },
 
