@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import AppShell from './components/layout/AppShell'
 import Dashboard from './pages/Dashboard'
+import Metricas from './pages/Metricas'
 import VehicleDetail from './pages/VehicleDetail'
 import Login from './pages/Login'
 import { useAuth } from './store/useAuth'
@@ -27,6 +28,7 @@ export default function App() {
         {session ? (
           <Route element={<AppShell />}>
             <Route path="/" element={<Dashboard />} />
+            <Route path="/metricas" element={<Metricas />} />
             <Route path="/veiculos/:id" element={<VehicleDetail />} />
             <Route path="*" element={<Navigate to="/" replace />} />
           </Route>

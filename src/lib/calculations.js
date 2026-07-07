@@ -49,6 +49,69 @@ export const summarizeVehicle = (vehicleId, allCustos, allReceitas) => {
   }
 }
 
+// Resumo financeiro por veículo, no formato "extrato":
+//   custo com compra  = comprado por + despesas com compra
+//   custo atual       = custo com compra + despesas operacionais − receitas
+//   lucro da venda    = vendido por − custo atual (só quando vendido)
+// Valores de compra/venda sempre no financeiro FINAL (financiado = com juros).
+export const summarizeVehicleFinance = (veiculo, allCustos, allReceitas) => {
+  const base = summarizeVehicle(veiculo.id, allCustos, allReceitas)
+  const fipeCents = toCents(veiculo.preco_fipe)
+  const compradoPorCents = toCents(veiculo.valor_aquisicao)
+  const despesasCompraCents = toCents(veiculo.despesas_compra)
+  const custoCompraCents = compradoPorCents + despesasCompraCents
+  const custoAtualCents = custoCompraCents + base.custoTotalCents - base.receitaPagaCents
+
+  const vendidoPorCents = toCents(veiculo.valor_venda)
+  const vendido = vendidoPorCents > 0
+  const lucroVendaCents = vendido ? vendidoPorCents - custoAtualCents : 0
+  // % de lucro sobre o custo atual do carro (igual ao extrato de referência).
+  const percentualLucro =
+    vendido && custoAtualCents > 0 ? (lucroVendaCents / custoAtualCents) * 100 : null
+
+  // Enquanto não vendeu: quanto o veículo já devolveu (receitas − tudo gasto).
+  const resultadoAtualCents = base.receitaPagaCents - base.custoTotalCents - custoCompraCents
+
+  return {
+    ...base,
+    fipeCents,
+    compradoPorCents,
+    despesasCompraCents,
+    custoCompraCents,
+    custoAtualCents,
+    vendido,
+    vendidoPorCents,
+    lucroVendaCents,
+    percentualLucro,
+    resultadoAtualCents,
+  }
+}
+
+// Totais da frota para o dashboard de métricas.
+export const summarizeFleetFinance = (veiculos, allCustos, allReceitas) => {
+  const porVeiculo = veiculos.map((v) => ({
+    veiculo: v,
+    finance: summarizeVehicleFinance(v, allCustos, allReceitas),
+  }))
+  const total = porVeiculo.reduce(
+    (acc, { finance }) => ({
+      receitaCents: acc.receitaCents + finance.receitaPagaCents,
+      despesasCents: acc.despesasCents + finance.custoTotalCents,
+      custoCompraCents: acc.custoCompraCents + finance.custoCompraCents,
+      vendasCents: acc.vendasCents + finance.vendidoPorCents,
+    }),
+    { receitaCents: 0, despesasCents: 0, custoCompraCents: 0, vendasCents: 0 }
+  )
+  total.resultadoFinalCents =
+    total.receitaCents + total.vendasCents - total.despesasCents - total.custoCompraCents
+  // Retorno % sobre o que foi investido em compra (quando houver).
+  total.percentualLucro =
+    total.custoCompraCents > 0
+      ? (total.resultadoFinalCents / total.custoCompraCents) * 100
+      : null
+  return { porVeiculo, total }
+}
+
 // Filtro de mês corrente (usado nos cards do dashboard).
 export const isInCurrentMonth = (isoDate) => {
   if (!isoDate) return false

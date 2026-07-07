@@ -4,6 +4,8 @@ import Select from '../ui/Select'
 import Button from '../ui/Button'
 import { useFleetStore } from '../../store/useFleetStore'
 import { useToast } from '../../store/useToast'
+import { toCents, fromCents } from '../../lib/money'
+import { TIPOS_AQUISICAO } from './VehicleValueForm'
 
 const STATUS = [
   { value: 'disponivel', label: 'Disponível' },
@@ -16,6 +18,8 @@ const initial = {
   modelo: '',
   ano: new Date().getFullYear(),
   status: 'disponivel',
+  tipo_aquisicao: 'comprado',
+  valor_aquisicao: '',
 }
 
 export default function VehicleForm({ onSuccess }) {
@@ -45,11 +49,17 @@ export default function VehicleForm({ onSuccess }) {
     if (!validate()) return
     setSaving(true)
     try {
+      const valorCents = toCents(form.valor_aquisicao)
       await addVeiculo({
         placa: form.placa.trim(),
         modelo: form.modelo.trim(),
         ano: Number(form.ano),
         status: form.status,
+        // Valor financeiro final do veículo (opcional no cadastro;
+        // pode ser lançado depois na tela de métricas).
+        ...(valorCents > 0
+          ? { tipo_aquisicao: form.tipo_aquisicao, valor_aquisicao: fromCents(valorCents) }
+          : {}),
       })
       toast.success('Veículo cadastrado')
       setForm(initial)
@@ -99,6 +109,24 @@ export default function VehicleForm({ onSuccess }) {
           value={form.status}
           onChange={update('status')}
           options={STATUS}
+        />
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <Select
+          label="Aquisição"
+          name="tipo_aquisicao"
+          value={form.tipo_aquisicao}
+          onChange={update('tipo_aquisicao')}
+          options={TIPOS_AQUISICAO}
+        />
+        <Input
+          label="Valor final (R$)"
+          name="valor_aquisicao"
+          inputMode="decimal"
+          placeholder="0,00"
+          value={form.valor_aquisicao}
+          onChange={update('valor_aquisicao')}
+          hint="Se financiado, total com juros"
         />
       </div>
       <div className="flex gap-3 pt-2">

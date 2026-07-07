@@ -1,5 +1,5 @@
 import { Outlet, Link, useLocation } from 'react-router-dom'
-import { Car, LogOut } from 'lucide-react'
+import { Car, LogOut, BarChart3 } from 'lucide-react'
 import ToastViewport from '../ui/ToastViewport'
 import { useAuth } from '../../store/useAuth'
 import { useFleetStore } from '../../store/useFleetStore'
@@ -41,6 +41,14 @@ export default function AppShell() {
                 className="text-sm font-medium text-brand-700 hover:text-brand-800"
               >
                 Início
+              </Link>
+            )}
+            {pathname !== '/metricas' && (
+              <Link
+                to="/metricas"
+                className="inline-flex items-center gap-1 text-sm font-medium text-brand-700 hover:text-brand-800"
+              >
+                <BarChart3 size={16} /> Métricas
               </Link>
             )}
             {user?.email && (
