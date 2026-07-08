@@ -33,7 +33,7 @@ export default function Login() {
 
   return (
     <div className="flex min-h-full items-center justify-center px-4 py-10">
-      <div className="w-full max-w-sm">
+      <div className="w-full max-w-sm md:max-w-md">
         <div className="mb-6 flex flex-col items-center text-center">
           <span className="mb-3 flex h-12 w-12 items-center justify-center rounded-2xl bg-brand-600 text-white shadow-sm">
             <Car size={24} />

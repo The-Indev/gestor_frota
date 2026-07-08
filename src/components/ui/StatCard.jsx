@@ -5,9 +5,9 @@ const tones = {
   slate: 'bg-slate-50 text-slate-700 ring-slate-100',
 }
 
-export default function StatCard({ label, value, icon: Icon, tone = 'slate', hint }) {
+export default function StatCard({ label, value, icon: Icon, tone = 'slate', hint, className = '' }) {
   return (
-    <div className="card flex items-start gap-3">
+    <div className={`card flex items-start gap-3 ${className}`}>
       {Icon && (
         <div className={`flex h-10 w-10 items-center justify-center rounded-xl ring-1 ${tones[tone]}`}>
           <Icon size={20} />

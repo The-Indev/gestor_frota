@@ -26,7 +26,7 @@ export default function BottomSheet({ open, onClose, title, children }) {
         role="dialog"
         aria-modal="true"
         className="relative w-full max-w-lg rounded-t-3xl bg-white shadow-sheet animate-slide-up
-                   sm:rounded-3xl sm:max-h-[90vh] max-h-[92vh] flex flex-col"
+                   sm:mx-4 sm:rounded-3xl sm:max-h-[90vh] max-h-[92vh] flex flex-col lg:max-w-xl"
       >
         <div className="flex items-center justify-between px-5 pt-4 pb-2">
           <div className="mx-auto h-1.5 w-12 rounded-full bg-slate-200 sm:hidden absolute left-1/2 -translate-x-1/2 top-2" />

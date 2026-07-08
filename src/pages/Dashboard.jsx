@@ -50,7 +50,7 @@ export default function Dashboard() {
         <h1 className="text-2xl font-bold text-slate-900">Sua frota hoje</h1>
       </section>
 
-      <section className="grid grid-cols-2 gap-3">
+      <section className="grid grid-cols-2 gap-3 lg:grid-cols-3 lg:gap-4">
         <StatCard
           label="Receita (pago)"
           value={formatBRLFromCents(monthSummary.receitaCents)}
@@ -64,7 +64,7 @@ export default function Dashboard() {
           tone="red"
         />
         <StatCard
-          className="col-span-2"
+          className="col-span-2 lg:col-span-1"
           label="Lucro líquido do mês"
           value={formatBRLFromCents(monthSummary.lucroCents)}
           icon={monthSummary.lucroCents >= 0 ? TrendingUp : TrendingDown}
@@ -108,7 +108,7 @@ export default function Dashboard() {
           />
         )}
 
-        <div className="space-y-3">
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-3 lg:gap-4">
           {vehicleSummaries.map(({ veiculo, summary }) => (
             <VehicleCard key={veiculo.id} veiculo={veiculo} summary={summary} />
           ))}

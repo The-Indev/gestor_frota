@@ -266,7 +266,7 @@ export default function Metricas() {
           />
         )}
 
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2 lg:gap-4 xl:grid-cols-3">
           {porVeiculo.map(({ veiculo, finance }) => (
             <VehicleFinanceCard
               key={veiculo.id}

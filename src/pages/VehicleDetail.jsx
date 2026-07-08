@@ -192,6 +192,8 @@ export default function VehicleDetail() {
         </Button>
       </div>
 
+      <div className="lg:grid lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:items-start lg:gap-6">
+        <div className="space-y-5">
       <section className="card">
         <div className="flex items-start justify-between gap-3">
           <div>
@@ -276,8 +278,9 @@ export default function VehicleDetail() {
           <FileUp size={16} /> Enviar contrato de aluguel
         </Button>
       )}
+        </div>
 
-      <section>
+      <section className="mt-5 lg:mt-0">
         <div className="grid grid-cols-2 gap-2 rounded-2xl bg-slate-100 p-1">
           {TABS.map((t) => {
             const Icon = t.icon
@@ -390,6 +393,7 @@ export default function VehicleDetail() {
           )}
         </div>
       </section>
+      </div>
 
       <FAB onClick={() => openSheet('custo')} label="Novo lançamento neste veículo" />
 
